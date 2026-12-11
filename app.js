@@ -511,7 +511,7 @@ function renderDetail() {
       h("a", { class: "btn", target: "_blank", rel: "noopener", href: `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}`, text: "Googleマップ" }),
       h("button", { class: "btn", type: "button", onclick: () => toggleRoute(s.id), text: inRoute ? "ルートから外す" : "ルートに追加" }),
       h("button", { class: "btn small", type: "button", onclick: () => openEdit(s.id), text: "情報を編集" }),
-      s.mine ? null : h("button", { class: "btn small", type: "button", onclick: () => fixPosition(s.id), text: "位置を現在地に直す" }),
+      h("button", { class: "btn small", type: "button", onclick: () => fixPosition(s.id), text: "位置を現在地に直す" }),
       s.moved ? h("button", { class: "btn small", type: "button", onclick: () => resetPosition(s.id), text: "位置を元に戻す" }) : null,
       s.mine && !vs.length ? h("button", { class: "btn small danger", type: "button", onclick: () => removeShrine(s.id), text: "この神社を削除" }) : null
     )
@@ -536,8 +536,15 @@ async function fixPosition(id) {
     const acc = Math.round(p.coords.accuracy);
     const d = fmtDist(dist(s.lat, s.lon, p.coords.latitude, p.coords.longitude));
     if (!confirm(`「${s.n}」の位置を現在地に変更します。\n精度: ±${acc}m / 今の印からの距離: ${d}\nよろしいですか？`)) return;
-    overrides[id] = { id, lat: p.coords.latitude, lon: p.coords.longitude };
-    await dbPut("overrides", overrides[id]);
+    if (s.mine) {
+      const u = userShrines.find(x => x.id === id);
+      if (!u) return;
+      u.lat = p.coords.latitude; u.lon = p.coords.longitude;
+      await dbPut("shrines", u);
+    } else {
+      overrides[id] = { id, lat: p.coords.latitude, lon: p.coords.longitude };
+      await dbPut("overrides", overrides[id]);
+    }
     rebuildAll(); renderPins(); renderDetail();
     toast("位置を直しました");
   } catch (e) { toast(locErr(e)); }
@@ -752,7 +759,19 @@ function pushOv() { if (!ovOpen) { ovOpen = true; history.pushState({ ov: 1 }, "
 function popOv() { if (ovOpen) history.back(); }
 addEventListener("popstate", () => { ovOpen = false; hideSheet(); hideViewer(); });
 
+function parseLatLon(t) {
+  t = (t || "").replace(/[０-９．，－]/g, c => ({ "．": ".", "，": ",", "－": "-" }[c] || String.fromCharCode(c.charCodeAt(0) - 0xFEE0)));
+  try { t = decodeURIComponent(t); } catch (e) { /* そのまま */ }
+  const pats = [/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/, /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /[?&](?:q|query|ll|center)=(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/, /(-?\d+\.\d+)\s*[,、 ]\s*(-?\d+\.\d+)/];
+  for (const re of pats) {
+    const m = t.match(re);
+    if (m) { const lat = +m[1], lon = +m[2]; if (lat > 20 && lat < 46 && lon > 122 && lon < 154) return { lat, lon }; return { bad: "日本の範囲の座標ではありません" }; }
+  }
+  if (/goo\.gl|maps\.app/.test(t)) return { bad: "短縮リンクは読み取れません。座標（例: 33.2382, 131.6126）をコピーして貼ってください" };
+  return t.trim() ? { bad: "座標を読み取れませんでした" } : null;
+}
 function effPos() {
+  if (rec.manual) return { lat: rec.manual.lat, lon: rec.manual.lon, acc: null, src: "manual" };
   if (rec.photo && rec.photo.exif && rec.photo.exif.lat != null) return { lat: rec.photo.exif.lat, lon: rec.photo.exif.lon, acc: null, src: "exif" };
   if (rec.gps) return { lat: rec.gps.lat, lon: rec.gps.lon, acc: rec.gps.acc, src: "gps" };
   return null;
@@ -787,15 +806,30 @@ function openSheet(presetId) {
     R.bNew = h("button", { type: "button", text: "新しい神社", onclick: () => { rec.mode = "new"; rec.touched = true; refreshRec(true); } }));
   R.sel = h("select", { class: "field", id: "r-shrine", "aria-label": "神社を選ぶ", onchange: e => { rec.shrineId = e.target.value; rec.touched = true; } });
   R.nearHint = h("p", { class: "hint" });
-  R.nearBox = h("div", { class: "row" }, h("label", { for: "r-shrine", text: "神社" }), R.sel, R.nearHint);
+  R.search = h("input", { class: "field", id: "r-search", type: "search", placeholder: "名前・市町村で探す（遠くの神社はここから）", autocomplete: "off", "aria-label": "神社を名前で探す",
+    oninput: e => { rec.q = e.target.value.trim(); rec.touched = true; refreshRec(true); } });
+  R.nearBox = h("div", { class: "row" }, h("label", { for: "r-shrine", text: "神社" }), R.search, R.sel, R.nearHint);
   R.name = h("input", { class: "field", id: "r-name", type: "text", placeholder: "例: 〇〇神社", autocomplete: "off" });
   R.pref = h("select", { class: "field", id: "r-pref", "aria-label": "県", onchange: () => { rec.prefTouched = true; } },
     PREFS.map(p => h("option", { value: p.id, text: p.name })), h("option", { value: "other", text: "九州外" }));
   R.city = h("input", { class: "field", id: "r-city", type: "text", placeholder: "市町村（任意）", autocomplete: "off" });
+  R.mapIn = h("input", { class: "field", id: "r-map", type: "text", inputmode: "text", placeholder: "例: 33.2382, 131.6126 またはGoogleマップのリンク", autocomplete: "off", "aria-label": "Googleマップの座標かリンク",
+    oninput: e => {
+      const r = parseLatLon(e.target.value);
+      rec.manual = r && !r.bad ? r : null;
+      R.mapMsg.textContent = r && r.bad ? r.bad : "";
+      refreshRec(true);
+    } });
+  R.mapMsg = h("p", { class: "warn" });
+  R.mapOpen = h("button", { class: "btn small", type: "button", text: "Googleマップを開く", onclick: () => {
+    const p = rec.gps;
+    window.open(p ? `https://www.google.com/maps/@${p.lat},${p.lon},17z` : "https://www.google.com/maps/@33.0,131.0,8z", "_blank", "noopener");
+  } });
   R.newBox = h("div", { class: "row" },
     h("label", { for: "r-name", text: "神社の名前" }), R.name,
     h("label", { for: "r-pref", text: "県と市町村" }), R.pref, R.city,
-    h("p", { class: "hint", text: "いまの位置（または写真の位置）がこの神社の場所として登録されます。" }));
+    h("p", { class: "hint", text: "いまの位置（または写真の位置）がこの神社の場所として登録されます。別の場所にしたいときは、Googleマップで神社を長押し→上に出る座標をタップしてコピー→下に貼り付けてください（共有リンクでも可）。" }),
+    h("label", { for: "r-map", text: "Googleマップで場所を指定（任意）" }), R.mapIn, R.mapMsg, R.mapOpen);
   R.note = h("textarea", { class: "field", id: "r-note", placeholder: "ひとことメモ（任意）" });
   R.save = h("button", { class: "btn primary", type: "button", text: "保存", onclick: saveRec });
   sh.append(
@@ -839,7 +873,8 @@ function refreshRec(force) {
   const R = rec.ui, pos = effPos();
   /* 位置の表示 */
   R.loc.textContent = "";
-  if (pos && pos.src === "exif") R.loc.append(h("span", {}, h("span", { class: "ok", text: "写真の位置を使います" }), h("small", { text: `北緯${pos.lat.toFixed(5)} 東経${pos.lon.toFixed(5)}` })));
+  if (pos && pos.src === "manual") R.loc.append(h("span", {}, h("span", { class: "ok", text: "Googleマップで指定した位置を使います" }), h("small", { text: `北緯${pos.lat.toFixed(5)} 東経${pos.lon.toFixed(5)}` })));
+  else if (pos && pos.src === "exif") R.loc.append(h("span", {}, h("span", { class: "ok", text: "写真の位置を使います" }), h("small", { text: `北緯${pos.lat.toFixed(5)} 東経${pos.lon.toFixed(5)}` })));
   else if (pos) R.loc.append(h("span", {}, h("span", { class: "ok", text: "現在地を取得しました" }), h("small", { text: `精度 ±${Math.round(pos.acc)}m` + (rec.gps && rec.gps.acc > 100 ? "（外に出ると正確になります）" : "") })));
   else if (rec.locErr) R.loc.append(h("span", { class: "ng", text: rec.locErr }));
   else R.loc.append(h("span", { text: "現在地を取得中…" }));
@@ -848,24 +883,27 @@ function refreshRec(force) {
   if (force || rec.photoDirty !== (rec.photo ? rec.photo.url : "") + rec.busy) { renderPhotoBox(); rec.photoDirty = (rec.photo ? rec.photo.url : "") + rec.busy; }
   const noGps = rec.photo && rec.photo.source === "gallery" && !(rec.photo.exif && rec.photo.exif.lat != null);
   R.warn.hidden = !noGps;
-  if (noGps) R.warn.textContent = "この写真には位置情報がありません。撮影した場所ではなく、今いる場所が記録されます。";
+  if (noGps) R.warn.textContent = "この写真には位置情報がありません。今いる場所が選んだ神社から遠いときは、選んだ神社の場所を訪問先として記録します。";
   /* 神社の候補。位置が少し動いただけでは並べ替えない */
   const key = (pos ? Math.round(pos.lat * 5000) + "," + Math.round(pos.lon * 5000) : "none") + (pos ? pos.src : "");
   if (force || key !== rec.key) {
     rec.key = key;
     const near = pos ? ALL.map(s => ({ s, d: dist(pos.lat, pos.lon, s.lat, s.lon) })).sort((a, b) => a.d - b.d) : ALL.map(s => ({ s, d: null }));
-    let list = near.slice(0, 40);
-    if (rec.shrineId && !list.some(x => x.s.id === rec.shrineId)) { const x = near.find(y => y.s.id === rec.shrineId); if (x) list.unshift(x); }
+    const q = (rec.q || "").toLowerCase();
+    let list = q ? near.filter(x => (x.s.n + " " + (x.s.c || "") + " " + (PNAME[x.s.p] || "")).toLowerCase().includes(q)).slice(0, 60) : near.slice(0, 40);
+    if (!q && rec.shrineId && !list.some(x => x.s.id === rec.shrineId)) { const x = near.find(y => y.s.id === rec.shrineId); if (x) list.unshift(x); }
+    if (q && !list.some(x => x.s.id === rec.shrineId)) rec.shrineId = list[0] ? list[0].s.id : null;
     if (!rec.touched) {
       if (near[0] && near[0].d != null && near[0].d <= NEAR_M) { rec.mode = "near"; rec.shrineId = near[0].s.id; }
       else if (pos) rec.mode = "new";
     }
     if (!rec.shrineId && list[0]) rec.shrineId = list[0].s.id;
     R.sel.textContent = "";
+    if (!list.length) R.sel.append(h("option", { value: "", text: "見つかりません" }));
     for (const x of list) R.sel.append(h("option", { value: x.s.id, text: x.s.n + (x.d != null ? `（${fmtDist(x.d)}）` : `（${PNAME[x.s.p]}）`) }));
-    R.sel.value = rec.shrineId;
+    if (rec.shrineId) R.sel.value = rec.shrineId;
     const nn = near[0];
-    R.nearHint.textContent = !pos ? "位置が分かると、近い順に並びます。"
+    R.nearHint.textContent = q ? `${list.length}件見つかりました（近い順）。` : !pos ? "位置が分かると、近い順に並びます。"
       : nn && nn.d <= NEAR_M ? `いちばん近いのは「${nn.s.n}」です。` : "近くに登録済みの神社がありません。新しい神社として登録できます。";
     if (pos && !rec.prefTouched) R.pref.value = guessPref(pos.lat, pos.lon);
   }
@@ -906,11 +944,16 @@ async function saveRec() {
     shrineId = ns.id;
   }
   const note = R.note.value.trim();
+  let rp = pos;
+  if (!ns && (!pos || pos.src !== "exif")) {
+    const sh = BYID.get(shrineId);
+    if (sh && (!pos || dist(pos.lat, pos.lon, sh.lat, sh.lon) > 2000)) rp = { lat: sh.lat, lon: sh.lon, acc: null, src: "shrine" };
+  }
   if (!rec.photo && !note && !confirm("写真もメモもありません。訪問だけを記録しますか？")) return;
   const v = {
     shrineId, note, kind: rec.kind,
     ts: rec.photo && rec.photo.exif && rec.photo.exif.ts ? rec.photo.exif.ts : Date.now(),
-    lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, acc: pos ? pos.acc : null, src: pos ? pos.src : "none",
+    lat: rp ? rp.lat : null, lon: rp ? rp.lon : null, acc: rp ? rp.acc : null, src: rp ? rp.src : "none",
     photo: rec.photo ? rec.photo.full : null, thumb: rec.photo ? rec.photo.thumb : null
   };
   R.save.disabled = true;

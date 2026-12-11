@@ -1,6 +1,6 @@
 // オフラインでも開けるように、アプリ本体のファイルを端末に保存する。
 // ネットにつながっているときは常に最新を取りに行き、つながらないときだけ保存分を使う。
-const CACHE = "shrine-v4";
+const CACHE = "shrine-v7";
 const ASSETS = [
   "./", "index.html", "style.css", "app.js", "shrines.js", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "icon-maskable-512.png"
