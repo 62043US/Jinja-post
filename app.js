@@ -242,7 +242,7 @@ function renderPins() {
     el("circle", { class: "ring", r: 12 }, g);
     el("circle", { class: "dot", r: 7 }, g);
     const t = el("text", { class: "name", y: 4 }, g); t.textContent = s.n;
-    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectShrine(s.id); } });
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectShrine(s.id); showDetail(); } });
     pinEls.set(s.id, g);
   }
   syncPins();
@@ -430,7 +430,7 @@ svg.addEventListener("wheel", e => {
 }, { passive: false });
 function onTap(t) {
   const pin = t.closest && t.closest(".pin");
-  if (pin) { selectShrine(pin.dataset.id, false); return; }
+  if (pin) { selectShrine(pin.dataset.id, false); showDetail(); return; }
   const pref = t.closest && t.closest(".pref");
   if (pref && pref.dataset.p !== st.pref) { setPref(pref.dataset.p); return; }
   if (st.sel) { st.sel = null; syncPins(); renderDetail(); }
@@ -453,6 +453,12 @@ function setPref(id) {
   if (st.sel) { const s = BYID.get(st.sel); if (s && id !== "all" && s.p !== id) st.sel = null; }
   renderChips(); syncPins(); renderDetail();
   animateTo(targetVB(id));
+}
+function showDetail() {
+  requestAnimationFrame(() => {
+    const d = $("#detail"); if (!d || d.hidden || !d.firstChild) return;
+    d.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
+  });
 }
 function selectShrine(id, move = true) {
   const s = BYID.get(id); if (!s) return;
@@ -513,6 +519,7 @@ function renderDetail() {
       h("button", { class: "btn small", type: "button", onclick: () => openEdit(s.id), text: "情報を編集" }),
       h("button", { class: "btn small", type: "button", onclick: () => fixPosition(s.id), text: "位置を現在地に直す" }),
       s.moved ? h("button", { class: "btn small", type: "button", onclick: () => resetPosition(s.id), text: "位置を元に戻す" }) : null,
+      h("button", { class: "btn small", type: "button", text: "↑ 地図にもどる", onclick: () => $("#main").scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }) }),
       s.mine && !vs.length ? h("button", { class: "btn small danger", type: "button", onclick: () => removeShrine(s.id), text: "この神社を削除" }) : null
     )
   );
