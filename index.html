@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>九州神社マップ</title>
+<title>神社マップ</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -46,7 +46,7 @@
       </g>
       <rect class="fade" y="100" width="400" height="30" fill="url(#g-fade)"/>
     </svg>
-    <h1>九州神社マップ</h1>
+    <h1>神社マップ</h1>
     <span class="stat" id="stat"></span>
   </header>
 
@@ -54,10 +54,11 @@
     <!-- 地図 -->
     <section class="view" id="v-map">
       <div class="banner" id="banner" hidden></div>
+      <div class="regions" id="regions" role="group" aria-label="地方の切り替え"></div>
       <div class="chips" id="chips" role="group" aria-label="県の絞り込み"></div>
       <div class="fbar" id="fbar-map" aria-label="絞り込み"></div>
       <div class="mapbox">
-        <svg id="map" viewBox="50 10 600 910" role="img" aria-label="九州7県の地図と神社の位置">
+        <svg id="map" viewBox="50 10 600 910" role="img" aria-label="県の地図と神社の位置">
           <g id="prefs"></g>
           <g id="labels"></g>
           <g id="trail"></g>

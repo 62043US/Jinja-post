@@ -3,12 +3,19 @@
 
 /* ===== 基本の定義 ===== */
 const PREFS = [
-  { id: "fukuoka", name: "福岡県" }, { id: "saga", name: "佐賀県" }, { id: "nagasaki", name: "長崎県" },
-  { id: "kumamoto", name: "熊本県" }, { id: "oita", name: "大分県" }, { id: "miyazaki", name: "宮崎県" },
-  { id: "kagoshima", name: "鹿児島県" }
+  { id: "fukuoka", name: "福岡県", r: "kyushu" }, { id: "saga", name: "佐賀県", r: "kyushu" }, { id: "nagasaki", name: "長崎県", r: "kyushu" },
+  { id: "kumamoto", name: "熊本県", r: "kyushu" }, { id: "oita", name: "大分県", r: "kyushu" }, { id: "miyazaki", name: "宮崎県", r: "kyushu" },
+  { id: "kagoshima", name: "鹿児島県", r: "kyushu" },
+  { id: "tottori", name: "鳥取県", r: "chugoku" }, { id: "shimane", name: "島根県", r: "chugoku" }, { id: "okayama", name: "岡山県", r: "chugoku" },
+  { id: "hiroshima", name: "広島県", r: "chugoku" }, { id: "yamaguchi", name: "山口県", r: "chugoku" }
 ];
+const REGIONS = [
+  { id: "kyushu", name: "九州", base: { x: 50, y: 10, w: 600, h: 910 }, kuni: ["筑前", "筑後", "豊前", "豊後", "肥前", "肥後", "日向", "大隅", "薩摩", "壱岐", "対馬"] },
+  { id: "chugoku", name: "中国", base: { x: 410, y: -330, w: 660, h: 560 }, kuni: ["因幡", "伯耆", "出雲", "石見", "隠岐", "美作", "備前", "備中", "備後", "安芸", "周防", "長門"] }
+];
+const PREG = Object.fromEntries(PREFS.map(p => [p.id, p.r]));
 const PNAME = Object.fromEntries(PREFS.map(p => [p.id, p.name]));
-PNAME.other = "九州外";
+PNAME.other = "その他";
 
 /* 区分: 一宮の国名、神話ゆかり、社名から分かる系統 */
 const ICHINOMIYA = {
@@ -17,14 +24,22 @@ const ICHINOMIYA = {
   "saga:千栗八幡宮": "肥前", "saga:與止日女神社": "肥前", "kumamoto:阿蘇神社": "肥後",
   "miyazaki:都農神社": "日向", "kagoshima:鹿児島神宮": "大隅",
   "kagoshima:枚聞神社": "薩摩", "kagoshima:新田神社": "薩摩",
-  "nagasaki:天手長男神社": "壱岐", "nagasaki:海神神社": "対馬"
+  "nagasaki:天手長男神社": "壱岐", "nagasaki:海神神社": "対馬",
+  "tottori:宇倍神社": "因幡", "tottori:倭文神社": "伯耆",
+  "shimane:出雲大社": "出雲", "shimane:熊野大社": "出雲", "shimane:物部神社": "石見",
+  "shimane:水若酢神社": "隠岐", "shimane:玉若酢命神社": "隠岐",
+  "okayama:中山神社": "美作", "okayama:吉備津彦神社": "備前", "okayama:吉備津神社": "備中",
+  "hiroshima:吉備津神社": "備後", "hiroshima:嚴島神社": "安芸", "hiroshima:速谷神社": "安芸",
+  "yamaguchi:玉祖神社": "周防", "yamaguchi:住吉神社": "長門"
 };
-const ICHI_MULTI = new Set(["筑前", "豊後", "肥前", "薩摩"]);
-const KUNI = ["筑前", "筑後", "豊前", "豊後", "肥前", "肥後", "日向", "大隅", "薩摩", "壱岐", "対馬"];
+const ICHI_MULTI = new Set(["筑前", "豊後", "肥前", "薩摩", "出雲", "隠岐", "安芸"]);
+const KUNI = REGIONS.flatMap(r => r.kuni);
 const MYTH = new Set([
   "miyazaki:高千穂神社", "miyazaki:天岩戸神社", "miyazaki:荒立神社", "miyazaki:くし觸神社",
   "kagoshima:霧島神宮", "miyazaki:鵜戸神宮", "miyazaki:青島神社", "miyazaki:江田神社",
-  "miyazaki:宮崎神宮", "miyazaki:狭野神社", "miyazaki:都万神社", "kagoshima:鹿児島神宮"
+  "miyazaki:宮崎神宮", "miyazaki:狭野神社", "miyazaki:都万神社", "kagoshima:鹿児島神宮",
+  "shimane:出雲大社", "shimane:熊野大社", "shimane:佐太神社", "shimane:八重垣神社", "shimane:神魂神社",
+  "shimane:須佐神社", "shimane:美保神社", "shimane:日御碕神社", "tottori:白兎神社"
 ]);
 const CATS = [["ichi", "一宮"], ["myth", "神話ゆかり"], ["hachiman", "八幡"], ["tenjin", "天神"], ["inari", "稲荷"], ["suwa", "諏訪"]];
 const TAGNAME = Object.fromEntries(CATS);
@@ -50,7 +65,7 @@ function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 保存
 const NS = "http://www.w3.org/2000/svg";
 const KX = Math.cos(32.3 * Math.PI / 180), SC = 200;
 const proj = (lon, lat) => [(lon - 128.3) * KX * SC, (34.8 - lat) * SC];
-const BASE = { x: 50, y: 10, w: 600, h: 910 };
+let BASE = { ...REGIONS[0].base };
 const NEAR_M = 600;
 const $ = (s, r = document) => r.querySelector(s);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -139,8 +154,15 @@ const dbDel = (s, k) => idb(s, "readwrite", st => st.delete(k));
 SHRINES.forEach(s => { s.id = s.p + ":" + s.n + ":" + s.c; });
 let userShrines = [], visits = [], overrides = {}, edits = {}, route = [];
 let ALL = [], BYID = new Map(), VBY = new Map();
-const st = { pref: "all", q: "", sel: null, view: "map", me: null, filter: "all", cat: "all", trail: false, year: "all", expand: null, album: "all" };
+const st = { region: "kyushu", pref: "all", q: "", sel: null, view: "map", me: null, filter: "all", cat: "all", trail: false, year: "all", expand: null, album: "all" };
 
+function regionOf(s) {
+  if (PREG[s.p]) return PREG[s.p];
+  for (const R of REGIONS) { const b = R.base; if (s.x > b.x - 40 && s.x < b.x + b.w + 40 && s.y > b.y - 40 && s.y < b.y + b.h + 40) return R.id; }
+  return null;
+}
+const inRegion = s => !s.reg || s.reg === st.region;
+const curRegion = () => REGIONS.find(r => r.id === st.region) || REGIONS[0];
 function rebuildAll() {
   ALL = SHRINES.map(s => {
     const o = overrides[s.id];
@@ -157,7 +179,7 @@ function rebuildAll() {
       s.deity = e.deity || ""; s.benefit = e.benefit || ""; s.memo = e.memo || ""; s.edited = true;
     }
     s.tags = tagsOf(s);
-    const [x, y] = proj(s.lon, s.lat); s.x = x; s.y = y; BYID.set(s.id, s);
+    const [x, y] = proj(s.lon, s.lat); s.x = x; s.y = y; s.reg = regionOf(s); BYID.set(s.id, s);
   }
   visits.sort((a, b) => b.ts - a.ts);
   VBY = new Map();
@@ -252,13 +274,16 @@ function renderPins() {
 function syncPins() {
   for (const s of ALL) {
     const g = pinEls.get(s.id); if (!g) continue;
-    const okPref = st.pref === "all" || s.p === st.pref;
+    const okPref = (st.pref === "all" || s.p === st.pref) && inRegion(s);
     g.classList.toggle("hide", !okPref || (!passFilter(s) && s.id !== st.sel));
     g.classList.toggle("sel", s.id === st.sel);
     if (s.id === st.sel) gPins.appendChild(g);
   }
-  gPrefs.querySelectorAll(".pref").forEach(p => p.classList.toggle("dim", st.pref !== "all" && p.dataset.p !== st.pref));
-  PREFS.forEach(p => labelEls[p.id].classList.toggle("hide", st.pref !== "all" && p.id !== st.pref));
+  gPrefs.querySelectorAll(".pref").forEach(p => {
+    p.classList.toggle("dim", st.pref !== "all" && p.dataset.p !== st.pref);
+    p.classList.toggle("off", PREG[p.dataset.p] !== st.region);
+  });
+  PREFS.forEach(p => labelEls[p.id].classList.toggle("hide", PREG[p.id] !== st.region || (st.pref !== "all" && p.id !== st.pref)));
 }
 
 /* 絞り込み(訪問の状態と区分) */
@@ -350,11 +375,11 @@ function animateTo(t) {
 }
 function targetVB(pref) {
   if (pref === "all") return fitBox(BASE, 0);
-  const pins = ALL.filter(s => s.p === pref);
+  const pins = ALL.filter(s => s.p === pref && !(pref === "shimane" && s.lat > 36));
   const pb = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   pins.forEach(s => { pb.x0 = Math.min(pb.x0, s.x); pb.x1 = Math.max(pb.x1, s.x); pb.y0 = Math.min(pb.y0, s.y); pb.y1 = Math.max(pb.y1, s.y); });
   let b;
-  if (pref === "nagasaki" || pref === "kagoshima") {
+  if (pref === "nagasaki" || pref === "kagoshima" || pref === "shimane") {
     b = { x: pb.x0, y: pb.y0, w: pb.x1 - pb.x0, h: pb.y1 - pb.y0 };
     const m = 50; b = { x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m };
   } else {
@@ -440,13 +465,28 @@ addEventListener("resize", () => { clampVB(); apply(); });
 /* ===== 県の切り替え・選択 ===== */
 function renderChips() {
   const box = $("#chips"); box.textContent = "";
-  const defs = [{ id: "all", name: "九州全体" }].concat(PREFS);
+  const defs = [{ id: "all", name: curRegion().name + "全体" }].concat(PREFS.filter(p => p.r === st.region));
   for (const d of defs) {
-    const list = d.id === "all" ? ALL : ALL.filter(s => s.p === d.id);
+    const list = d.id === "all" ? ALL.filter(inRegion) : ALL.filter(s => s.p === d.id);
     const done = list.filter(s => visitsOf(s.id).length).length;
     box.append(h("button", { class: "chip", type: "button", "data-p": d.id, "aria-pressed": String(st.pref === d.id), onclick: () => setPref(d.id) },
       h("span", { class: "sw" }), h("span", { text: d.name }), h("span", { class: "n", text: `${done}/${list.length}` })));
   }
+}
+function renderRegions() {
+  const box = $("#regions"); if (!box) return;
+  box.textContent = "";
+  for (const R of REGIONS) box.append(h("button", { type: "button", "aria-pressed": String(R.id === st.region), text: R.name, onclick: () => setRegion(R.id) }));
+}
+function setRegion(id, opt = {}) {
+  const R = REGIONS.find(r => r.id === id); if (!R) return;
+  const changed = id !== st.region;
+  st.region = id; BASE = { ...R.base };
+  lsSet("shrine-region", id);
+  st.pref = "all";
+  if (st.sel) { const s = BYID.get(st.sel); if (s && s.reg && s.reg !== id) st.sel = null; }
+  renderRegions(); renderChips(); syncPins(); renderDetail(); updateStat();
+  if (changed && !opt.keepView) { cancelAnimationFrame(raf); vb = targetVB("all"); clampVB(); apply(); }
 }
 function setPref(id) {
   st.pref = id;
@@ -481,6 +521,7 @@ document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () =>
 function showOnMap(id) {
   goView("map");
   const s = BYID.get(id); if (!s) return;
+  if (s.reg && s.reg !== st.region) setRegion(s.reg, { keepView: true });
   st.pref = s.p === "other" ? "all" : s.p;
   renderChips();
   requestAnimationFrame(() => { clampVB(); selectShrine(id, true); });
@@ -590,11 +631,12 @@ function showMe(lat, lon, acc) {
   const g = el("g", { class: "mepin" }, gMe);
   el("circle", { class: "mpulse", r: 13 }, g);
   el("circle", { class: "mdot", r: 7 }, g);
-  const inside = x > BASE.x - 40 && x < BASE.x + BASE.w + 40 && y > BASE.y - 40 && y < BASE.y + BASE.h + 40;
-  if (inside) {
+  const R = REGIONS.find(r => r.id === PREG[guessPref(lat, lon)]) || REGIONS.find(r => x > r.base.x - 40 && x < r.base.x + r.base.w + 40 && y > r.base.y - 40 && y < r.base.y + r.base.h + 40);
+  if (R) {
+    if (R.id !== st.region) setRegion(R.id, { keepView: true });
     if (st.pref !== "all") { st.pref = "all"; renderChips(); syncPins(); }
     focusOn({ x, y }, 200);
-  } else toast("現在地は九州の外です");
+  } else toast("現在地は、地図にある地方（九州・中国）の外です");
   apply();
 }
 
@@ -633,10 +675,11 @@ function badges() {
     if (d / l.length >= 0.5) out.push({ id: "h" + p.id, label: p.name + " 半分" });
     if (d === l.length) out.push({ id: "f" + p.id, label: p.name + " 制覇" });
   }
-  const kn = KUNI.filter(k => ALL.some(x => ichiOf(x) === k && visitsOf(x.id).length)).length;
+  const got = k => ALL.some(x => ichiOf(x) === k && visitsOf(x.id).length);
+  const kn = KUNI.filter(got).length;
   if (kn >= 1) out.push({ id: "i1", label: "一宮はじめ" });
   if (kn >= 5) out.push({ id: "i5", label: "一宮5国" });
-  if (kn === KUNI.length) out.push({ id: "i11", label: "一宮めぐり達成" });
+  for (const R of REGIONS) if (R.kuni.every(got)) out.push({ id: "i-" + R.id, label: R.name + " 一宮めぐり達成" });
   const gs = visits.filter(v => v.kind === "goshuin").length;
   if (gs >= 1) out.push({ id: "g1", label: "御朱印はじめ" });
   if (gs >= 10) out.push({ id: "g10", label: "御朱印10枚" });
@@ -645,10 +688,10 @@ function badges() {
 function renderProgress() {
   const box = $("#progress"); box.textContent = "";
   const done = new Set(visits.map(v => v.shrineId).filter(id => BYID.has(id))).size;
-  const rows = PREFS.map(p => {
+  const rows = REGIONS.flatMap(R => [h("p", { class: "sub", text: R.name }), ...PREFS.filter(p => p.r === R.id).map(p => {
     const l = ALL.filter(x => x.p === p.id), d = l.filter(x => visitsOf(x.id).length).length;
     return h("div", { class: "pg" }, h("span", { text: p.name }), h("span", { class: "bar" }, h("i", { style: `width:${l.length ? Math.round(d / l.length * 100) : 0}%` })), h("span", { class: "pc", text: `${d}/${l.length}` }));
-  });
+  })]);
   const kuni = KUNI.map(k => {
     const got = ALL.some(x => ichiOf(x) === k && visitsOf(x.id).length);
     return h("span", { class: "kuni" + (got ? " on" : ""), text: k + (got ? " 済" : "") });
@@ -818,7 +861,7 @@ function openSheet(presetId) {
   R.nearBox = h("div", { class: "row" }, h("label", { for: "r-shrine", text: "神社" }), R.search, R.sel, R.nearHint);
   R.name = h("input", { class: "field", id: "r-name", type: "text", placeholder: "例: 〇〇神社", autocomplete: "off" });
   R.pref = h("select", { class: "field", id: "r-pref", "aria-label": "県", onchange: () => { rec.prefTouched = true; } },
-    PREFS.map(p => h("option", { value: p.id, text: p.name })), h("option", { value: "other", text: "九州外" }));
+    PREFS.map(p => h("option", { value: p.id, text: p.name })), h("option", { value: "other", text: "その他（地図の外）" }));
   R.city = h("input", { class: "field", id: "r-city", type: "text", placeholder: "市町村（任意）", autocomplete: "off" });
   R.mapIn = h("input", { class: "field", id: "r-map", type: "text", inputmode: "text", placeholder: "例: 33.2382, 131.6126 またはGoogleマップのリンク", autocomplete: "off", "aria-label": "Googleマップの座標かリンク",
     oninput: e => {
@@ -1288,8 +1331,8 @@ async function renderSettings() {
 }
 
 function updateStat() {
-  const total = ALL.length, done = ALL.filter(s => visitsOf(s.id).length).length;
-  $("#stat").textContent = `訪問 ${done} / ${total}社`;
+  const list = ALL.filter(inRegion), total = list.length, done = list.filter(s => visitsOf(s.id).length).length;
+  $("#stat").textContent = `${curRegion().name}　訪問 ${done} / ${total}社`;
 }
 
 /* ===== 背景スライドショー ===== */
@@ -1383,8 +1426,11 @@ function bgCard() {
     toast("この環境では記録を保存できません（プライベートモードではないか確認してください）");
     db = null;
   }
+  { const r0 = lsGet("shrine-region"); if (REGIONS.some(r => r.id === r0)) { st.region = r0; BASE = { ...REGIONS.find(r => r.id === r0).base }; } }
   rebuildAll();
+  renderRegions();
   renderChips();
+  syncPins();
   vb = targetVB("all");
   loadRoute();
   renderPins();

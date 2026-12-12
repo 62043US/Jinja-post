@@ -366,3 +366,18 @@ main { background-color: var(--bg); background-image: var(--wave); }
 .bggrid .bgi { position: relative; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
 .bggrid img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bggrid button { position: absolute; top: 3px; right: 3px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 16px; line-height: 1; }
+
+/* ===== 地方の切り替え・中国地方の色 ===== */
+:root { --p-tottori: #d9e4cf; --p-shimane: #e8d6d0; --p-okayama: #d2e3e9; --p-hiroshima: #e6e0cc; --p-yamaguchi: #dcd3e8; }
+@media (prefers-color-scheme: dark) { :root { --p-tottori: #34402b; --p-shimane: #4a3a36; --p-okayama: #2b4048; --p-hiroshima: #47432e; --p-yamaguchi: #3c3550; } }
+.pref[data-p="tottori"] { fill: var(--p-tottori); } .pref[data-p="shimane"] { fill: var(--p-shimane); }
+.pref[data-p="okayama"] { fill: var(--p-okayama); } .pref[data-p="hiroshima"] { fill: var(--p-hiroshima); }
+.pref[data-p="yamaguchi"] { fill: var(--p-yamaguchi); }
+.chip[data-p="tottori"] .sw { background: var(--p-tottori); } .chip[data-p="shimane"] .sw { background: var(--p-shimane); }
+.chip[data-p="okayama"] .sw { background: var(--p-okayama); } .chip[data-p="hiroshima"] .sw { background: var(--p-hiroshima); }
+.chip[data-p="yamaguchi"] .sw { background: var(--p-yamaguchi); }
+.pref.off { display: none; }
+.regions { display: flex; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.regions button { flex: 1; font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); background: transparent; border: 0; padding: 9px 6px; min-height: 42px; }
+.regions button + button { border-left: 1px solid var(--line); }
+.regions button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }

@@ -1,7 +1,7 @@
 {
-  "name": "九州神社マップ",
+  "name": "神社マップ",
   "short_name": "神社マップ",
-  "description": "九州の神社を地図で見て、訪れた場所の写真を位置情報つきで残す",
+  "description": "九州・中国の神社を地図で見て、訪れた場所の写真を位置情報つきで残す",
   "lang": "ja",
   "start_url": "./index.html",
   "scope": "./",
