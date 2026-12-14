@@ -7,11 +7,13 @@ const PREFS = [
   { id: "kumamoto", name: "熊本県", r: "kyushu" }, { id: "oita", name: "大分県", r: "kyushu" }, { id: "miyazaki", name: "宮崎県", r: "kyushu" },
   { id: "kagoshima", name: "鹿児島県", r: "kyushu" },
   { id: "tottori", name: "鳥取県", r: "chugoku" }, { id: "shimane", name: "島根県", r: "chugoku" }, { id: "okayama", name: "岡山県", r: "chugoku" },
-  { id: "hiroshima", name: "広島県", r: "chugoku" }, { id: "yamaguchi", name: "山口県", r: "chugoku" }
+  { id: "hiroshima", name: "広島県", r: "chugoku" }, { id: "yamaguchi", name: "山口県", r: "chugoku" },
+  { id: "tokushima", name: "徳島県", r: "shikoku" }, { id: "kagawa", name: "香川県", r: "shikoku" }, { id: "ehime", name: "愛媛県", r: "shikoku" }, { id: "kochi", name: "高知県", r: "shikoku" }
 ];
 const REGIONS = [
   { id: "kyushu", name: "九州", base: { x: 50, y: 10, w: 600, h: 910 }, kuni: ["筑前", "筑後", "豊前", "豊後", "肥前", "肥後", "日向", "大隅", "薩摩", "壱岐", "対馬"] },
-  { id: "chugoku", name: "中国", base: { x: 410, y: -330, w: 660, h: 560 }, kuni: ["因幡", "伯耆", "出雲", "石見", "隠岐", "美作", "備前", "備中", "備後", "安芸", "周防", "長門"] }
+  { id: "chugoku", name: "中国", base: { x: 410, y: -330, w: 660, h: 560 }, kuni: ["因幡", "伯耆", "出雲", "石見", "隠岐", "美作", "備前", "備中", "備後", "安芸", "周防", "長門"] },
+  { id: "shikoku", name: "四国", base: { x: 590, y: 20, w: 540, h: 430 }, kuni: ["阿波", "讃岐", "伊予", "土佐"] }
 ];
 const PREG = Object.fromEntries(PREFS.map(p => [p.id, p.r]));
 const PNAME = Object.fromEntries(PREFS.map(p => [p.id, p.name]));
@@ -30,7 +32,8 @@ const ICHINOMIYA = {
   "shimane:水若酢神社": "隠岐", "shimane:玉若酢命神社": "隠岐",
   "okayama:中山神社": "美作", "okayama:吉備津彦神社": "備前", "okayama:吉備津神社": "備中",
   "hiroshima:吉備津神社": "備後", "hiroshima:嚴島神社": "安芸", "hiroshima:速谷神社": "安芸",
-  "yamaguchi:玉祖神社": "周防", "yamaguchi:住吉神社": "長門"
+  "yamaguchi:玉祖神社": "周防", "yamaguchi:住吉神社": "長門",
+  "tokushima:大麻比古神社": "阿波", "kagawa:田村神社": "讃岐", "ehime:大山祇神社": "伊予", "kochi:土佐神社": "土佐"
 };
 const ICHI_MULTI = new Set(["筑前", "豊後", "肥前", "薩摩", "出雲", "隠岐", "安芸"]);
 const KUNI = REGIONS.flatMap(r => r.kuni);

@@ -381,3 +381,11 @@ main { background-color: var(--bg); background-image: var(--wave); }
 .regions button { flex: 1; font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); background: transparent; border: 0; padding: 9px 6px; min-height: 42px; }
 .regions button + button { border-left: 1px solid var(--line); }
 .regions button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+/* ===== 四国の色 ===== */
+:root { --p-tokushima: #dde6c8; --p-kagawa: #e9d9c9; --p-ehime: #e6d2dc; --p-kochi: #cde3dc; }
+@media (prefers-color-scheme: dark) { :root { --p-tokushima: #3a4128; --p-kagawa: #4a3b2d; --p-ehime: #47323f; --p-kochi: #2a4540; } }
+.pref[data-p="tokushima"] { fill: var(--p-tokushima); } .pref[data-p="kagawa"] { fill: var(--p-kagawa); }
+.pref[data-p="ehime"] { fill: var(--p-ehime); } .pref[data-p="kochi"] { fill: var(--p-kochi); }
+.chip[data-p="tokushima"] .sw { background: var(--p-tokushima); } .chip[data-p="kagawa"] .sw { background: var(--p-kagawa); }
+.chip[data-p="ehime"] .sw { background: var(--p-ehime); } .chip[data-p="kochi"] .sw { background: var(--p-kochi); }
